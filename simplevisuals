@@ -7,7 +7,8 @@ local UserInputService = game:GetService("UserInputService")
 local Settings = {
     Enabled = false,
     Names = false,
-    Circles = false,
+    Decor = false,
+    Style = "Ring", -- "Ring" или "Cube"
     MaxDist = 500,
     Transparency = 0.5,
     Color = Color3.fromRGB(0, 255, 255)
@@ -16,9 +17,9 @@ local Settings = {
 -- ГУИ
 local ScreenGui = Instance.new("ScreenGui", CoreGui)
 local Main = Instance.new("Frame", ScreenGui)
-Main.Size = UDim2.new(0, 220, 0, 460)
+Main.Size = UDim2.new(0, 220, 0, 500)
 Main.Position = UDim2.new(0.05, 0, 0.2, 0)
-Main.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 Main.Active = true
 Main.Draggable = true
 Instance.new("UICorner", Main)
@@ -39,11 +40,31 @@ local function CreateToggle(text, pos, prop)
     end)
 end
 
+-- Кнопка переключения стиля
+local StyleBtn = Instance.new("TextButton", Main)
+StyleBtn.Size = UDim2.new(0, 180, 0, 35)
+StyleBtn.Position = UDim2.new(0, 20, 0, 200)
+StyleBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+StyleBtn.Text = "Style: Ring"
+StyleBtn.TextColor3 = Color3.new(1, 1, 1)
+StyleBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", StyleBtn)
+
+StyleBtn.MouseButton1Click:Connect(function()
+    Settings.Style = (Settings.Style == "Ring") and "Cube" or "Ring"
+    StyleBtn.Text = "Style: " .. Settings.Style
+end)
+
+-- Слайдеры и базовые кнопки
+CreateToggle("Chams ESP", UDim2.new(0, 20, 0, 50), "Enabled")
+CreateToggle("Show Names", UDim2.new(0, 20, 0, 100), "Names")
+CreateToggle("Decorations", UDim2.new(0, 20, 0, 150), "Decor")
+
 local function CreateSlider(text, min, max, pos, prop)
     local frame = Instance.new("Frame", Main)
     frame.Size = UDim2.new(0, 180, 0, 45); frame.Position = pos; frame.BackgroundTransparency = 1
     local lab = Instance.new("TextLabel", frame)
-    lab.Size = UDim2.new(1, 0, 0, 15); lab.Text = text .. ": " .. math.floor(Settings[prop]); lab.TextColor3 = Color3.new(0.8, 0.8, 0.8); lab.BackgroundTransparency = 1
+    lab.Size = UDim2.new(1, 0, 0, 15); lab.TextColor3 = Color3.new(0.8, 0.8, 0.8); lab.BackgroundTransparency = 1
     local bar = Instance.new("Frame", frame); bar.Size = UDim2.new(1, 0, 0, 6); bar.Position = UDim2.new(0, 0, 0, 25); bar.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)
     local fill = Instance.new("Frame", bar); fill.Size = UDim2.new((Settings[prop] - min) / (max - min), 0, 1, 0); fill.BackgroundColor3 = Settings.Color
     
@@ -58,49 +79,57 @@ local function CreateSlider(text, min, max, pos, prop)
     bar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true end end)
     UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end end)
     RunService.RenderStepped:Connect(function() if dragging then update() end fill.BackgroundColor3 = Settings.Color end)
+    lab.Text = text .. ": " .. math.floor(Settings[prop])
 end
 
--- Кнопки
-CreateToggle("Chams ESP", UDim2.new(0, 20, 0, 50), "Enabled")
-CreateToggle("Show Names", UDim2.new(0, 20, 0, 100), "Names")
-CreateToggle("Neon Circles", UDim2.new(0, 20, 0, 150), "Circles")
-CreateSlider("Distance", 50, 3000, UDim2.new(0, 20, 0, 210), "MaxDist")
-CreateSlider("Transparency", 0, 1, UDim2.new(0, 20, 0, 270), "Transparency")
+CreateSlider("Distance", 50, 3000, UDim2.new(0, 20, 0, 250), "MaxDist")
+CreateSlider("Transparency", 0, 1, UDim2.new(0, 20, 0, 310), "Transparency")
 
+-- Цвета
 local function CreateColorBtn(color, pos)
     local btn = Instance.new("TextButton", Main)
     btn.Size = UDim2.new(0, 55, 0, 25); btn.Position = pos; btn.BackgroundColor3 = color; btn.Text = ""
     Instance.new("UICorner", btn)
     btn.MouseButton1Click:Connect(function() Settings.Color = color end)
 end
-CreateColorBtn(Color3.fromRGB(0, 255, 255), UDim2.new(0, 20, 0, 330))
-CreateColorBtn(Color3.fromRGB(255, 0, 50), UDim2.new(0, 82, 0, 330))
-CreateColorBtn(Color3.fromRGB(0, 255, 100), UDim2.new(0, 145, 0, 330))
+CreateColorBtn(Color3.fromRGB(0, 255, 255), UDim2.new(0, 20, 0, 370))
+CreateColorBtn(Color3.fromRGB(255, 0, 50), UDim2.new(0, 82, 0, 370))
+CreateColorBtn(Color3.fromRGB(0, 255, 100), UDim2.new(0, 145, 0, 370))
 
--- УЛУЧШЕННАЯ ФУНКЦИЯ КРУГА
-local function updateFloatingCircle(char, inRange)
-    local circle = char:FindFirstChild("NeonCircleESP")
-    if Settings.Circles and inRange then
-        if not circle then
-            circle = Instance.new("Part")
-            circle.Name = "NeonCircleESP"
-            circle.Shape = Enum.PartType.Ball
-            circle.Size = Vector3.new(3, 3, 3)
-            -- Настройки прозрачности для мышки и игрока:
-            circle.CanCollide = false
-            circle.CanTouch = false
-            circle.CanQuery = false -- Мышка будет проходить сквозь него (нельзя схватить)
-            circle.CastShadow = false
-            circle.Anchored = true
-            circle.Material = Enum.Material.Neon
-            circle.Parent = char
+-- ФУНКЦИЯ ДЕКОРАЦИЙ
+local function updateDecor(char, inRange)
+    local decor = char:FindFirstChild("NeonDecorESP")
+    if Settings.Decor and inRange then
+        if not decor or decor:GetAttribute("Style") ~= Settings.Style then
+            if decor then decor:Destroy() end
+            decor = Instance.new("Part", char)
+            decor.Name = "NeonDecorESP"
+            decor:SetAttribute("Style", Settings.Style)
+            decor.CanCollide, decor.CanTouch, decor.CanQuery = false, false, false
+            decor.Anchored = true
+            decor.Material = Enum.Material.Neon
+            
+            if Settings.Style == "Ring" then
+                decor.Shape = Enum.PartType.Cylinder
+                decor.Size = Vector3.new(0.2, 5, 5)
+            else
+                decor.Shape = Enum.PartType.Block
+                decor.Size = Vector3.new(3, 3, 3)
+            end
         end
-        local offset = math.sin(tick() * 3) * 2
-        circle.Position = char.HumanoidRootPart.Position + Vector3.new(0, 6 + offset, 0)
-        circle.Color = Settings.Color
-        circle.Transparency = 0.4 -- Фиксированная прозрачность для видимости неона
+        
+        local t = tick()
+        local offset = math.sin(t * 2) * 1.5
+        decor.Color = Settings.Color
+        decor.Transparency = 0.4
+        
+        if Settings.Style == "Ring" then
+            decor.CFrame = char.HumanoidRootPart.CFrame * CFrame.new(0, 5 + offset, 0) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(t * 3, 0, 0)
+        else
+            decor.CFrame = char.HumanoidRootPart.CFrame * CFrame.new(0, 6 + offset, 0) * CFrame.Angles(t, t, t)
+        end
     else
-        if circle then circle:Destroy() end
+        if decor then decor:Destroy() end
     end
 end
 
@@ -121,17 +150,18 @@ RunService.RenderStepped:Connect(function()
             h.FillColor = Settings.Color; h.FillTransparency = Settings.Transparency
             h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 
-            -- Обновление кругов
-            updateFloatingCircle(char, inRange)
+            -- Обновление декораций
+            updateDecor(char, inRange)
 
             -- Ники
             local head = char:FindFirstChild("Head")
             if head then
                 local tag = head:FindFirstChild("Final_T") or Instance.new("BillboardGui", head)
-                tag.Name = "Final_T"; tag.Size = UDim2.new(0,100,0,20); tag.AlwaysOnTop = true; tag.Enabled = Settings.Names and inRange
+                tag.Name = "Final_T"; tag.Size = UDim2.new(0,120,0,30); tag.AlwaysOnTop = true; tag.Enabled = Settings.Names and inRange
                 local l = tag:FindFirstChild("L") or Instance.new("TextLabel", tag); l.Name = "L"; l.BackgroundTransparency = 1; l.Size = UDim2.new(1,0,1,0)
-                l.TextColor3 = Settings.Color; l.Text = p.Name .. " [" .. math.floor(dist) .. "m]"; l.Font = Enum.Font.GothamBold
+                l.TextColor3 = Settings.Color; l.Text = p.Name .. "\n" .. math.floor(dist) .. "m"; l.Font = Enum.Font.GothamBold; l.TextSize = 14
             end
         end
     end
 end)
+
